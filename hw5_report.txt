@@ -1,0 +1,57 @@
+HW5 - Memory Allocator Simulator
+
+Run: python3 allocator.py                  (pool 1000, first-fit)
+     python3 allocator.py --size 2000 --policy best
+     python3 allocator.py --test           (lecture trace + edge cases)
+
+Commands: alloc <name> <size>, free <name>, policy first|best|worst, stats, map, help, quit
+
+
+Design decisions
+
+Representation: one list sorted by address, each block is [start, size, name],
+name = None for a hole. Only metadata, no real bytes.
+
+Search:
+  - first-fit = first hole big enough, best-fit = smallest, worst-fit = largest
+  - ties go to the lowest address
+
+Splitting:
+  - block goes at the front of the hole, the rest stays a hole
+  - exact fit just turns the hole into the block, no 0-size hole
+
+Coalescing:
+  - list is sorted so the neighbors are just i-1 and i+1
+  - on free, merge with the next block if it's a hole, then the previous one
+
+Edge cases:
+  - size 0, negative, or not a number
+  - out of memory
+  - name already allocated
+  - unknown name
+  - double free (freed names are kept in a set)
+
+Invariant (checked after every step in --test):
+  - blocks never overlap, no 0-size blocks, no two holes next to each other
+  - used + free = pool size
+
+alloc/free/stats return results and only the command loop prints, so it can
+drop into PyShell OS as is.
+
+Fragmentation: 1 - (largest hole / total free), 0% if nothing is free.
+
+
+Lecture trace (pool 1000)
+
+alloc A 200, B 300, C 150, D 100, free B, free D, alloc E 280, F 100, G 260
+
+Policy     E at  F at  Holes at the end            G 260  Frag
+First-fit  200   650   [480-500) 20  [750-1000) 250  FAIL   7.4%
+Best-fit   200   650   [480-500) 20  [750-1000) 250  FAIL   7.4%
+Worst-fit  650   200   [300-500) 200 [930-1000) 70   FAIL   25.9%
+
+All three match the lecture slide. 270 is free every time but never in one piece,
+so G always fails. Worst-fit put E in the big hole at 650 and broke it up, so it
+ends up the most fragmented.
+
+Slide 36 example also matches: used 350, free 650, holes 2, largest 350, 46.2%.
