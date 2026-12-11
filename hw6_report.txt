@@ -1,0 +1,32 @@
+HW6 - Toy File System
+
+Run: python3 toyfs.py                      (loads disk.img, or formats a new one)
+     python3 toyfs.py --test               (lecture examples + edge cases)
+
+Commands: mkdir, ls, write /path text, cat, rm, stat, fsstat, save, load, help, quit
+quit saves the image to disk.img.
+
+
+Design decisions
+
+Lecture parameters: 256 blocks of 256 bytes, all in one bytearray (no dicts or lists).
+  - block 0 superblock, 1 inode bitmap, 2 data bitmap, 3-18 inode table, 19-255 data
+  - inode = type, size, 10 direct, 1 indirect, max file 18,944 bytes
+  - dir entry = 28-byte name + inode number, 8 per block
+
+First-fit on the bitmaps like HW5.
+
+Every command checks everything before touching the disk, so a failed command
+leaves it unchanged. Overwriting a file frees its old blocks first so nothing leaks.
+
+ToyFS returns values and raises FSError, only the command loop prints.
+
+
+Tests (--test)
+
+check() compares the blocks reachable from the inodes to the data bitmap, after every step.
+
+Slides 23-24 and 26: same block numbers and fsstat as the slides.
+Boundaries: 256 -> 1, 257 -> 2, 2560 -> 10, 2561 -> 12, 18944 -> 75, 18945 -> file too large
+Also: all required errors, disk full, no free inodes, reuse, 9 files in one dir,
+save/load round trip.
